@@ -1,0 +1,83 @@
+@startuml
+title Разбор чужого кода: Implementation/Behavioral/Strategy
+skinparam classAttributeIconSize 0
+
+' --- Стратегия №1: сортировка сотрудников через IComparer<T> ---
+class EmployeeRunner {
+  - list : List<Employee>
+  + Run()
+}
+class Employee {
+  + Id : int
+  + Name : string
+  + ToString() : string
+}
+interface "IComparer<Employee>" as IComparerEmployee {
+  + Compare(x, y) : int
+}
+class EmployeeByIdComparer {
+  + Compare(x, y) : int
+}
+class EmployeeByNameComparer {
+  + Compare(x, y) : int
+}
+
+EmployeeRunner o-- "*" Employee : list
+EmployeeRunner ..> Employee : Sort по Name\n(лямбда-сравнение)
+EmployeeByIdComparer .up.|> IComparerEmployee
+EmployeeByNameComparer .up.|> IComparerEmployee
+IComparerEmployee ..> Employee
+
+note bottom of EmployeeRunner
+  Строка list.Sort(new EmployeeByIdComparer())
+  в коде закомментирована: компараторы-классы
+  в Run сейчас не вызываются.
+end note
+
+' --- Стратегия №2: источник логов ILogImporter внутри LogProcessor ---
+class LogProcessor {
+  - _logImporter : ILogImporter
+  - logMapActions : Dictionary<LogSeverity, Action<LogEntry>>
+  + LogProcessor(logImporter : ILogImporter)
+  + ProcessLogs()
+  - SaveLogEntry(entry)
+  - {static} WriteConsoleLogEntry(entry, color)
+}
+interface ILogImporter {
+  + GetLogs() : List<LogEntry>
+}
+class FileLogImporter {
+  + GetLogs() : List<LogEntry>
+}
+class SystemLogImporter {
+  + GetLogs() : List<LogEntry>
+}
+class LogEntry {
+  + Message : string
+  + Date : DateTime
+  + Severity : LogSeverity
+  + {static} Parse(line) : LogEntry
+  + CompareTo(obj) : int
+}
+enum LogSeverity {
+  Debug = 0
+  Info = 1
+  Warning = 2
+  Error = 3
+  Critical = 4
+}
+interface IComparable
+
+LogProcessor o-- ILogImporter : _logImporter\n(внедряется в конструкторе)
+FileLogImporter .up.|> ILogImporter
+SystemLogImporter .up.|> ILogImporter
+ILogImporter ..> LogEntry
+LogProcessor ..> LogEntry
+LogEntry --> LogSeverity
+LogEntry .right.|> IComparable
+
+note bottom of LogProcessor
+  Контекст стратегии: не знает, откуда логи.
+  Выбор источника — снаружи, подстановкой объекта.
+end note
+@enduml
