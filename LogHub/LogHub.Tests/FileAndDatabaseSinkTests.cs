@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using LogHub.Configuration;
 using LogHub.Domain;
 using LogHub.Sinks;
 using LogHub.Tests.Fakes;
@@ -35,9 +36,9 @@ public class FileAndDatabaseSinkTests
     }
 
     [TestMethod]
-    public void FileSinkFactory_BuildFileName_ГодМесяцДеньБезРазделителей()
+    public void LogFileName_For_ГодМесяцДеньБезРазделителей()
     {
-        Assert.AreEqual("logs-20260115.txt", FileSinkFactory.BuildFileName(new DateTime(2026, 1, 15, 23, 59, 0)));
+        Assert.AreEqual("logs-20260115.txt", LogFileName.For(new DateTime(2026, 1, 15, 23, 59, 0)));
     }
 
     [TestMethod]
@@ -49,7 +50,17 @@ public class FileAndDatabaseSinkTests
 
         Assert.AreEqual(
             "execute: INSERT INTO logs(date, severity, message) VALUES(@d, @s, @m) | 2026-01-15T10:00:02.0000000 | Error | ОТФОРМАТИРОВАНО",
-            connection.Calls[0]);
+            connection.Calls[1]);
+    }
+
+    [TestMethod]
+    public void DatabaseSink_Создание_ОткрываетСоединение()
+    {
+        var connection = new RecordingConnection();
+
+        _ = new DatabaseSink(connection);
+
+        Assert.AreEqual("open", connection.Calls[0]);
     }
 
     [TestMethod]
@@ -70,6 +81,17 @@ public class FileAndDatabaseSinkTests
         var ex = Check.Throws<InvalidOperationException>(() => connection.Execute("sql", DateTime.MinValue, "Info", "t"));
 
         Assert.AreEqual("Соединение не открыто", ex.Message);
+    }
+
+    [TestMethod]
+    public void StubDatabaseConnection_СтрокаПодключенияБерётсяИзНастроек()
+    {
+        var console = new FakeConsole();
+        var connection = new StubDatabaseConnection(new LogHubSettings(TestConfig.Create(("connection", "db1"))), console);
+
+        connection.Open();
+
+        Assert.AreEqual("текст: [БД] соединение открыто: db1", console.Events[0]);
     }
 
     private sealed class ClosableWriter : StringWriter

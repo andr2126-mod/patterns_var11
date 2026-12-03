@@ -51,22 +51,4 @@ public class ConfigParserTests
 
         Assert.AreEqual("console", values["sink"]);
     }
-
-    [TestMethod]
-    public void Settings_БезКлючаConnection_ВозвращаетLocal()
-    {
-        var settings = new LogHubSettings(Parse("sink=database"));
-
-        Assert.AreEqual("local", settings.Connection);
-    }
-
-    [TestMethod]
-    public void Defaults_СодержатКонсольInfoИPlain()
-    {
-        var settings = LogHubSettings.Defaults();
-
-        Assert.AreEqual("console", settings.Sink);
-        Assert.AreEqual("Info", settings.MinSeverity);
-        Assert.AreEqual("plain", settings.Format);
-    }
 }

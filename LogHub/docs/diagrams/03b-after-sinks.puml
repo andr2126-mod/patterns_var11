@@ -1,74 +1,51 @@
 @startuml
-title После рефакторинга (2/2): приёмники и их выбор без switch
+title Приёмники LogHub (актуально после ЛР 5)
 skinparam classAttributeIconSize 0
-
-class Program <<композиционный корень>>
 
 interface ILogSink <<IDisposable>> {
   + Write(record, text)
 }
-interface ILogSinkFactory {
-  + Name : string
-  + Create(settings) : ILogSink
-}
-class SinkRegistry {
-  + Names : IReadOnlyCollection<string>
-  + Create(settings) : ILogSink
-  + {static} Discover(assembly) : SinkRegistry
-}
-class TypeDiscovery <<static>> {
-  + CreateAll<T>(assembly) : List<T>
-}
-
-class ConsoleSink
-class FileSink
-class DatabaseSink
-class InMemorySink
-
-class ConsoleSinkFactory
-class FileSinkFactory
-class DatabaseSinkFactory
-class InMemorySinkFactory
-
-interface IDatabaseConnection {
-  + Open()
-  + Execute(sql, timestamp, severity, text)
-  + Close()
-}
-class StubDatabaseConnection
+class ConsoleSink <<console>>
+class FileSink <<file>>
+class DatabaseSink <<database>>
+class InMemorySink <<memory>>
 
 interface IConsoleOutput {
   + ForegroundColor : ConsoleColor
   + WriteLine(text)
 }
 class SystemConsole
-
-class LogHubSettings
-
-Program ..> SinkRegistry
-SinkRegistry o--> ILogSinkFactory
-SinkRegistry ..> TypeDiscovery : Discover
-ILogSinkFactory ..> ILogSink : создаёт
-ILogSinkFactory ..> LogHubSettings
-
-ConsoleSinkFactory .up.|> ILogSinkFactory
-FileSinkFactory .up.|> ILogSinkFactory
-DatabaseSinkFactory .up.|> ILogSinkFactory
-InMemorySinkFactory .up.|> ILogSinkFactory
+interface IDatabaseConnection {
+  + Open()
+  + Execute(sql, timestamp, severity, text)
+  + Close()
+}
+class StubDatabaseConnection
+class "TextWriter" as TextWriter <<System.IO>>
+class LogFileName <<static>> {
+  + {static} For(now) : string
+}
+class ComponentCatalog <<static>>
+class ComponentNameAttribute
+class CompositionRoot <<static>>
 
 ConsoleSink .up.|> ILogSink
 FileSink .up.|> ILogSink
 DatabaseSink .up.|> ILogSink
 InMemorySink .up.|> ILogSink
-
 ConsoleSink o--> IConsoleOutput
 DatabaseSink o--> IDatabaseConnection
+FileSink o--> TextWriter
 StubDatabaseConnection .up.|> IDatabaseConnection
 StubDatabaseConnection o--> IConsoleOutput
 SystemConsole .up.|> IConsoleOutput
+CompositionRoot ..> ComponentCatalog : тип по имени из настроек
+CompositionRoot ..> LogFileName : имя файла для TextWriter
+ComponentCatalog ..> ComponentNameAttribute
 
-note bottom of InMemorySink
-  InMemorySink и InMemorySinkFactory добавлены отдельным коммитом:
-  только новые файлы, существующие не правились (критерий OCP).
+note bottom of ComponentCatalog
+  Новый приёмник = новый класс с [ComponentName("...")]:
+  контейнер находит его сам, существующие файлы не правятся.
+  Фабрик и реестра из ЛР 4 больше нет.
 end note
 @enduml

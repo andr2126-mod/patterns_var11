@@ -6,15 +6,15 @@ namespace LogHub.Sources;
 /// <summary>Читает строки из файла на диске (лениво, построчно).</summary>
 public sealed class FileLogSource : ILogSource
 {
-    private readonly string _path;
+    private readonly LogInput _input;
 
-    public FileLogSource(string path)
+    public FileLogSource(LogInput input)
     {
-        _path = path;
+        _input = input;
     }
 
     public IEnumerable<string> ReadLines()
     {
-        return File.ReadLines(_path);
+        return File.ReadLines(_input.Path);
     }
 }

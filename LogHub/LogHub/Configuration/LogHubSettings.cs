@@ -1,38 +1,25 @@
-using System.Collections.Generic;
-
 namespace LogHub.Configuration;
 
 /// <summary>
-/// Настройки LogHub. Хранит значения и знает, какие из них обязательны.
-/// Обязательный ключ читается лениво: если его нет, при обращении будет KeyNotFoundException.
+/// Типизированный доступ к настройкам LogHub поверх IConfigService.
+/// Значения по умолчанию подставляет ConfigLoader, поэтому здесь только чтение ключей.
 /// </summary>
 public sealed class LogHubSettings
 {
-    private const string DefaultConnection = "local";
+    private readonly IConfigService _config;
 
-    private readonly IReadOnlyDictionary<string, string> _values;
-
-    public LogHubSettings(IReadOnlyDictionary<string, string> values)
+    public LogHubSettings(IConfigService config)
     {
-        _values = values;
+        _config = config;
     }
 
-    /// <summary>Значения на случай, когда файла конфигурации нет.</summary>
-    public static LogHubSettings Defaults()
-    {
-        return new LogHubSettings(new Dictionary<string, string>
-        {
-            ["sink"] = "console",
-            ["minSeverity"] = "Info",
-            ["format"] = "plain",
-        });
-    }
+    public string Sink => _config.GetValue("sink");
 
-    public string Sink => _values["sink"];
+    public string MinSeverity => _config.GetValue("minSeverity");
 
-    public string MinSeverity => _values["minSeverity"];
+    public string Format => _config.GetValue("format");
 
-    public string Format => _values["format"];
+    public string Connection => _config.GetValue("connection");
 
-    public string Connection => _values.TryGetValue("connection", out var value) ? value : DefaultConnection;
+    public string Source => _config.GetValue("source");
 }

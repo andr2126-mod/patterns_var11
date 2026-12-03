@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using LogHub.Composition;
 using LogHub.Domain;
 
 namespace LogHub.Sinks;
@@ -7,6 +8,7 @@ namespace LogHub.Sinks;
 /// Приёмник «в памяти» (требование варианта 11): складывает отформатированные строки в список.
 /// Нужен тестам и будущему окну агрегации метрик. Добавлен новым файлом — ни один существующий файл не менялся.
 /// </summary>
+[ComponentName("memory")]
 public sealed class InMemorySink : ILogSink
 {
     private readonly List<string> _lines = new();

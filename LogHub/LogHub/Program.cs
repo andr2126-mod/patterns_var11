@@ -1,16 +1,15 @@
 using System;
+using LogHub.Composition;
 using LogHub.Configuration;
-using LogHub.Filtering;
-using LogHub.Formatting;
-using LogHub.Parsing;
 using LogHub.Pipeline;
-using LogHub.Sinks;
 using LogHub.Sources;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace LogHub;
 
 /// <summary>
-/// Точка входа и единственное место, где собирается объектный граф (ручной композиционный корень).
+/// Точка входа и композиционный корень (вместе с CompositionRoot): здесь, и только здесь, создаются
+/// сервисы через new и происходит единственное обращение к IServiceProvider.
 /// Запуск: dotnet run --project LogHub -- путь_к_файлу_логов
 /// </summary>
 internal static class Program
@@ -25,24 +24,18 @@ internal static class Program
             return 1;
         }
 
-        var assembly = typeof(Program).Assembly;
-        var settings = new SettingsLoader(ConfigPath).Load();
-        var sinks = SinkRegistry.Discover(assembly);
-        var formatters = FormatterRegistry.Discover(assembly);
+        var config = new ConfigService();
+        new ConfigLoader(new DiskConfigFiles(), ConfigPath).LoadInto(config);
+
+        var services = new ServiceCollection()
+            .AddLogHub(config, new LogInput(args[0]), typeof(Program).Assembly);
 
         PipelineStats stats;
 
-        // Приёмник закрывается (файл, соединение) до печати итога, как в исходном модуле.
-        using (var sink = sinks.Create(settings))
+        // Провайдер закрывается (а с ним приёмник: файл, соединение) до печати итога, как в исходном модуле.
+        using (var provider = services.BuildServiceProvider())
         {
-            var pipeline = new LogPipeline(
-                new FileLogSource(args[0]),
-                new PipeDelimitedLogParser(),
-                new MinSeverityFilter(settings.MinSeverity),
-                formatters.Get(settings.Format),
-                sink);
-
-            stats = pipeline.Run();
+            stats = provider.GetRequiredService<LogPipeline>().Run();
         }
 
         Console.WriteLine($"Записано: {stats.Written}, пропущено: {stats.Skipped}");

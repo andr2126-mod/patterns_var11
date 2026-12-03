@@ -1,13 +1,15 @@
 using System;
-using System.Collections.Generic;
-using LogHub.Configuration;
+using LogHub.Composition;
+using LogHub.Sources;
+using LogHub.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 using LogHub.Domain;
 using LogHub.Sinks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace LogHub.Tests;
 
-/// <summary>Тесты нового приёмника лежат в новом файле: существующие тесты не правились.</summary>
+/// <summary>Тесты приёмника in-memory (добавлен в ЛР 4 отдельным коммитом, только новыми файлами).</summary>
 [TestClass]
 public class InMemorySinkTests
 {
@@ -24,12 +26,13 @@ public class InMemorySinkTests
     }
 
     [TestMethod]
-    public void Registry_Discover_АвтоматическиНаходитПриёмникMemory()
+    public void КомпозиционныйКорень_АвтоматическиНаходитПриёмникMemory()
     {
-        var registry = SinkRegistry.Discover(typeof(SinkRegistry).Assembly);
-        var settings = new LogHubSettings(new Dictionary<string, string> { ["sink"] = "memory" });
+        var services = new ServiceCollection();
+        services.AddLogHub(TestConfig.Standard("memory"), new LogInput("не используется"), typeof(InMemorySink).Assembly);
 
-        var sink = registry.Create(settings);
+        using var provider = services.BuildServiceProvider();
+        var sink = provider.GetRequiredService<ILogSink>();
 
         Assert.AreEqual(typeof(InMemorySink), sink.GetType());
     }
