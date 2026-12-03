@@ -1,0 +1,63 @@
+@startuml
+title ЛР 6 (часть B): граф зависимостей и итераторы
+skinparam classAttributeIconSize 0
+
+class DependencyGraph {
+  + Nodes : IReadOnlyList<Node>
+  + GetOrAdd(name) : Node
+  + Find(name) : Node
+  + AddDependency(from, to)
+  + DepthFirst(root) : IEnumerable<Node>
+  + BreadthFirst(root) : IEnumerable<Node>
+  + DepthFirstManual(root) : IEnumerable<Node>
+  + BreadthFirstManual(root) : IEnumerable<Node>
+  + FindCycle() : IReadOnlyList<Node>
+  + {static} FormatPath(path) : string
+}
+class Node {
+  + Name : string
+  + Dependencies : IReadOnlyList<Node>
+}
+class NodeSequence <<IEnumerable<Node>>> {
+  + GetEnumerator() : IEnumerator<Node>
+}
+class DepthFirstEnumerator <<IEnumerator<Node>>> {
+  + Current : Node
+  + MoveNext() : bool
+  + Reset()
+  + Dispose()
+}
+class BreadthFirstEnumerator <<IEnumerator<Node>>> {
+  + Current : Node
+  + MoveNext() : bool
+  + Reset()
+  + Dispose()
+}
+class "<DepthFirstCore>d__14" as GenDfs <<генерирует компилятор>> {
+  - <>1__state : int
+  - <>2__current : Node
+  - <visited>5__2 : HashSet
+  - <stack>5__3 : Stack
+}
+class "<BreadthFirstCore>d__15" as GenBfs <<генерирует компилятор>> {
+  - <>1__state : int
+  - <>2__current : Node
+}
+class ServiceGraphBuilder <<static>> {
+  + {static} Build(services) : DependencyGraph
+}
+
+DependencyGraph o--> "*" Node
+Node --> "*" Node : зависит от
+DependencyGraph ..> NodeSequence : ручные обходы
+NodeSequence ..> DepthFirstEnumerator : создаёт новый\nпри каждом GetEnumerator
+NodeSequence ..> BreadthFirstEnumerator
+DependencyGraph ..> GenDfs : yield return
+DependencyGraph ..> GenBfs : yield return
+ServiceGraphBuilder ..> DependencyGraph : строит по регистрациям\nконтейнера
+
+note bottom of NodeSequence
+  Коллекция и перечислитель — разные объекты,
+  поэтому вложенные foreach по одному графу работают.
+end note
+@enduml

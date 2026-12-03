@@ -4,6 +4,7 @@ using System.Reflection;
 using LogHub.Configuration;
 using LogHub.Filtering;
 using LogHub.Formatting;
+using LogHub.Importing;
 using LogHub.Infrastructure;
 using LogHub.Parsing;
 using LogHub.Pipeline;
@@ -40,10 +41,17 @@ public static class CompositionRoot
         // Для приёмника «file»: создаётся только если приёмник действительно запрошен.
         services.TryAddSingleton<TextWriter>(_ => new StreamWriter(LogFileName.For(DateTime.Now), append: true));
 
-        services.TryAddSingleton<ILogSource, FileLogSource>();
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<ITextFileOpener, DiskTextFileOpener>();
         services.TryAddSingleton<ILogParser, PipeDelimitedLogParser>();
+        services.TryAddSingleton<PrometheusLineParser>();
         services.TryAddSingleton<ILogFilter, MinSeverityFilter>();
-        services.TryAddSingleton<LogPipeline>();
+        services.TryAddSingleton<LogProcessor>();
+
+        // Стратегия импорта: реализацию выбирает настройка «source» (text, prometheus, ...), без if и switch.
+        var importerType = ComponentCatalog.Find(assembly, typeof(ILogImporter), settings.Source)
+            ?? throw new NotSupportedException($"Источник '{settings.Source}' не поддерживается");
+        services.TryAddSingleton(typeof(ILogImporter), importerType);
 
         var sinkType = ComponentCatalog.Find(assembly, typeof(ILogSink), settings.Sink)
             ?? throw new NotSupportedException($"Приёмник '{settings.Sink}' не поддерживается");

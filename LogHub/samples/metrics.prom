@@ -1,0 +1,13 @@
+# HELP http_requests_total Общее число HTTP-запросов.
+# TYPE http_requests_total counter
+http_requests_total{method="post",code="200"} 1027 1768471200000
+http_requests_total{method="get",code="200"} 3412 1768471260000
+http_requests_total{method="get",code="500"} 8 1768471320000
+
+# HELP process_cpu_seconds_total Затраченное процессорное время.
+# TYPE process_cpu_seconds_total counter
+process_cpu_seconds_total 12.47 1768471380000
+это не метрика и не комментарий
+node_load1 NaN 1768471440000
+up{job="api"} 1 4070908800000
+up{job="db"} 0

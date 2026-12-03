@@ -3,7 +3,9 @@ using System.IO;
 using LogHub.Composition;
 using LogHub.Configuration;
 using LogHub.Domain;
+using LogHub.Importing;
 using LogHub.Infrastructure;
+using LogHub.Parsing;
 using LogHub.Pipeline;
 using LogHub.Sinks;
 using LogHub.Sources;
@@ -30,8 +32,8 @@ public class CompositionRootTests
     {
         var services = new ServiceCollection();
         services.AddSingleton<IConsoleOutput>(console ?? new FakeConsole());
-        services.AddSingleton<ILogSource>(new InMemoryLogSource(Lines));
-        services.AddLogHub(config, new LogInput("не используется"), typeof(LogPipeline).Assembly);
+        services.AddSingleton<ILogImporter>(new InMemoryLogImporter(Lines, new PipeDelimitedLogParser()));
+        services.AddLogHub(config, new LogInput("не используется"), typeof(LogProcessor).Assembly);
         return services;
     }
 
@@ -41,7 +43,7 @@ public class CompositionRootTests
         var console = new FakeConsole();
         using var provider = Services(TestConfig.Standard("console"), console).BuildServiceProvider();
 
-        var stats = provider.GetRequiredService<LogPipeline>().Run();
+        var stats = provider.GetRequiredService<LogProcessor>().Run();
 
         Assert.AreEqual(2, stats.Written);
         Assert.AreEqual("текст: 2026-01-15 10:00:01 [Error] ошибка", console.Events[^2]);
@@ -52,7 +54,7 @@ public class CompositionRootTests
     {
         using var provider = Services(TestConfig.Standard("memory")).BuildServiceProvider();
 
-        provider.GetRequiredService<LogPipeline>().Run();
+        provider.GetRequiredService<LogProcessor>().Run();
 
         var sink = (InMemorySink)provider.GetRequiredService<ILogSink>();
         Assert.AreEqual("2026-01-15 10:00:00 [Info] инфо|2026-01-15 10:00:01 [Error] ошибка", string.Join("|", sink.Lines));
@@ -64,12 +66,12 @@ public class CompositionRootTests
         var connection = new RecordingConnection();
         var services = new ServiceCollection();
         services.AddSingleton<IDatabaseConnection>(connection);
-        services.AddSingleton<ILogSource>(new InMemoryLogSource(Lines));
-        services.AddLogHub(TestConfig.Standard("database"), new LogInput("x"), typeof(LogPipeline).Assembly);
+        services.AddSingleton<ILogImporter>(new InMemoryLogImporter(Lines, new PipeDelimitedLogParser()));
+        services.AddLogHub(TestConfig.Standard("database"), new LogInput("x"), typeof(LogProcessor).Assembly);
 
         using (var provider = services.BuildServiceProvider())
         {
-            provider.GetRequiredService<LogPipeline>().Run();
+            provider.GetRequiredService<LogProcessor>().Run();
             Assert.IsFalse(connection.Closed);
         }
 
@@ -84,11 +86,11 @@ public class CompositionRootTests
         var writer = new StringWriter();
         var services = new ServiceCollection();
         services.AddSingleton<TextWriter>(writer);
-        services.AddSingleton<ILogSource>(new InMemoryLogSource(Lines));
-        services.AddLogHub(TestConfig.Standard("file", "csv"), new LogInput("x"), typeof(LogPipeline).Assembly);
+        services.AddSingleton<ILogImporter>(new InMemoryLogImporter(Lines, new PipeDelimitedLogParser()));
+        services.AddLogHub(TestConfig.Standard("file", "csv"), new LogInput("x"), typeof(LogProcessor).Assembly);
 
         using var provider = services.BuildServiceProvider();
-        provider.GetRequiredService<LogPipeline>().Run();
+        provider.GetRequiredService<LogProcessor>().Run();
 
         Assert.AreEqual(
             "2026-01-15T10:00:00.0000000;Info;инфо" + Environment.NewLine +
@@ -110,7 +112,7 @@ public class CompositionRootTests
         var console = new FakeConsole();
         using var provider = Services(TestConfig.Standard("console", "json"), console).BuildServiceProvider();
 
-        provider.GetRequiredService<LogPipeline>().Run();
+        provider.GetRequiredService<LogProcessor>().Run();
 
         StringAssert.StartsWith(console.Events[1], "текст: {\"date\":");
     }
@@ -121,7 +123,7 @@ public class CompositionRootTests
         var console = new FakeConsole();
         using var provider = Services(TestConfig.Standard("console", "xml"), console).BuildServiceProvider();
 
-        provider.GetRequiredService<LogPipeline>().Run();
+        provider.GetRequiredService<LogProcessor>().Run();
 
         Assert.AreEqual("текст: инфо", console.Events[1]);
     }
@@ -131,7 +133,7 @@ public class CompositionRootTests
     {
         using var provider = Services(TestConfig.Standard("memory", "plain", "Error")).BuildServiceProvider();
 
-        var stats = provider.GetRequiredService<LogPipeline>().Run();
+        var stats = provider.GetRequiredService<LogProcessor>().Run();
 
         Assert.AreEqual(1, stats.Written);
         Assert.AreEqual(1, stats.Skipped);
@@ -148,11 +150,11 @@ public class CompositionRootTests
             return new StringWriter();
         });
         services.AddSingleton<IConsoleOutput>(new FakeConsole());
-        services.AddSingleton<ILogSource>(new InMemoryLogSource(Lines));
-        services.AddLogHub(TestConfig.Standard("console"), new LogInput("x"), typeof(LogPipeline).Assembly);
+        services.AddSingleton<ILogImporter>(new InMemoryLogImporter(Lines, new PipeDelimitedLogParser()));
+        services.AddLogHub(TestConfig.Standard("console"), new LogInput("x"), typeof(LogProcessor).Assembly);
 
         using var provider = services.BuildServiceProvider();
-        provider.GetRequiredService<LogPipeline>().Run();
+        provider.GetRequiredService<LogProcessor>().Run();
 
         Assert.IsFalse(writerRequested);
     }
