@@ -1,4 +1,5 @@
 using System;
+using LogHub.Configuration;
 using LogHub.Infrastructure;
 
 namespace LogHub.Sinks;
@@ -12,6 +13,11 @@ public sealed class StubDatabaseConnection : IDatabaseConnection
     private readonly string _connectionString;
     private readonly IConsoleOutput _output;
     private bool _open;
+
+    public StubDatabaseConnection(LogHubSettings settings, IConsoleOutput output)
+        : this(settings.Connection, output)
+    {
+    }
 
     public StubDatabaseConnection(string connectionString, IConsoleOutput output)
     {

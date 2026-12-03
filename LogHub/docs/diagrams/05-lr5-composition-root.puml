@@ -1,0 +1,61 @@
+@startuml
+title ЛР 5: композиционный корень и выбор реализаций по имени
+skinparam classAttributeIconSize 0
+
+class Program <<точка входа>> {
+  - {static} Main(args) : int
+}
+class CompositionRoot <<static>> {
+  + {static} AddLogHub(services, config, input, assembly)
+}
+class ComponentCatalog <<static>> {
+  + {static} Find(assembly, contract, name) : Type
+  + {static} Names(assembly, contract)
+}
+class ComponentNameAttribute {
+  + Name : string
+}
+class ServiceCollection <<Microsoft.Extensions.DependencyInjection>>
+class ServiceProvider <<Microsoft.Extensions.DependencyInjection>>
+
+interface ILogSink
+interface ILogFormatter
+interface ILogFilter
+interface IConsoleOutput
+interface IDatabaseConnection
+class LogPipeline
+class ConsoleSink
+class FileSink
+class DatabaseSink
+class InMemorySink
+class PlainFormatter
+class JsonFormatter
+class MinSeverityFilter
+
+Program ..> ServiceCollection : new
+Program ..> CompositionRoot : AddLogHub
+Program ..> ServiceProvider : BuildServiceProvider,\nединственный GetRequiredService<LogPipeline>
+CompositionRoot ..> ServiceCollection : регистрации
+CompositionRoot ..> ComponentCatalog : тип по имени из настроек
+ComponentCatalog ..> ComponentNameAttribute : читает
+
+ConsoleSink .up.|> ILogSink
+FileSink .up.|> ILogSink
+DatabaseSink .up.|> ILogSink
+InMemorySink .up.|> ILogSink
+PlainFormatter .up.|> ILogFormatter
+JsonFormatter .up.|> ILogFormatter
+MinSeverityFilter .up.|> ILogFilter
+
+ConsoleSink o--> IConsoleOutput : конструктор
+DatabaseSink o--> IDatabaseConnection : конструктор
+LogPipeline o--> ILogSink : конструктор
+LogPipeline o--> ILogFormatter : конструктор
+LogPipeline o--> ILogFilter : конструктор
+
+note right of ComponentCatalog
+  [ComponentName("console")] на классе — и он найден.
+  Новый приёмник = новый файл, правок нет (OCP).
+  new — только в Program и CompositionRoot.
+end note
+@enduml

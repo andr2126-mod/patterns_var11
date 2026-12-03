@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Сравнивает вывод исходного god-класса (LogProcessingModule) и рефакторинга LogHub
 # на одном входном файле в нескольких конфигурациях.
+# С ЛР 5 сценарии 9 и 10 (неполная конфигурация) расходятся намеренно: исходный модуль падает, LogHub берёт значения по умолчанию.
 #
 # Запуск из корня репозитория:   bash LogHub/tools/compare-with-original.sh
 #
@@ -48,7 +49,7 @@ dotnet build "$ROOT/LogHub/LogHub/LogHub.csproj" -c Release -o "$WORK/new/out" -
 
 # 2. Сценарии: имя и содержимое loghub.config (пустое = файла конфигурации нет).
 run_case () {
-  local name="$1" cfg="$2" who dir
+  local name="$1" cfg="$2" expect="${3:-same}" who dir
   for who in orig new; do
     dir="$WORK/cases/$name/$who"; mkdir -p "$dir"; cd "$dir" || exit 2
     [ -n "$cfg" ] && printf "%b" "$cfg" > loghub.config
@@ -63,6 +64,11 @@ run_case () {
     [ -e "$f" ] || continue
     diff -q "$f" "new/$(basename "$f")" >/dev/null || verdict="РАСХОЖДЕНИЕ(файл)"
   done
+  if [ "$expect" = diff ]; then
+    # Намеренное отличие с ЛР 5: неполная конфигурация больше не падает (недостающие ключи берутся по умолчанию).
+    if [ "$verdict" = СОВПАДАЕТ ]; then printf "%-34s %s\n" "$name" "ОЖИДАЛОСЬ ОТЛИЧИЕ, НО ВЫВОД СОВПАЛ"; return 1; fi
+    printf "%-34s %s\n" "$name" "ожидаемое отличие (ЛР 5: значения по умолчанию)"; return 0
+  fi
   printf "%-34s %s\n" "$name" "$verdict"
   [ "$verdict" = СОВПАДАЕТ ]
 }
@@ -76,8 +82,8 @@ run_case "5_неизв_формат_и_уровень"     "sink=console\nformat
 run_case "6_неизвестный_приёмник"       "sink=telegram\nminSeverity=Info\nformat=plain\n"        || fail=1
 run_case "7_комментарии_пробелы_равно"  "# комментарий\n\n  sink  =  database  \nformat = plain\nminSeverity=Info\nconnection = server=1;db=x\n" || fail=1
 run_case "8_file_plain"                 "sink=file\nformat=plain\nminSeverity=Info\n"            || fail=1
-run_case "9_нет_ключа_format"           "sink=console\nminSeverity=Info\n"                       || fail=1
-run_case "10_нет_ключа_sink"            "format=plain\nminSeverity=Info\n"                       || fail=1
+run_case "9_нет_ключа_format"           "sink=console\nminSeverity=Info\n"                       diff || fail=1
+run_case "10_нет_ключа_sink"            "format=plain\nminSeverity=Info\n"                       diff || fail=1
 
 [ "$fail" = 0 ] && echo "ИТОГ: поведение совпадает во всех сценариях" || echo "ИТОГ: есть расхождения"
 exit "$fail"

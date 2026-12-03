@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using LogHub.Domain;
 using LogHub.Formatting;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -40,36 +39,5 @@ public class FormatterTests
     public void RawMessageFormatter_ВозвращаетТолькоСообщение()
     {
         Assert.AreEqual("Не удалось \"открыть\" файл", new RawMessageFormatter().Format(Sample));
-    }
-
-    [TestMethod]
-    public void Registry_ИзвестноеИмя_ВозвращаетСоответствующийФорматтер()
-    {
-        var registry = new FormatterRegistry(
-            new List<ILogFormatter> { new PlainFormatter(), new CsvFormatter() },
-            new RawMessageFormatter());
-
-        Assert.AreEqual("csv", registry.Get("csv").Name);
-    }
-
-    [TestMethod]
-    public void Registry_НеизвестноеИмя_ВозвращаетЗапаснойФорматтерТолькоСообщение()
-    {
-        var registry = new FormatterRegistry(
-            new List<ILogFormatter> { new PlainFormatter() },
-            new RawMessageFormatter());
-
-        Assert.AreEqual("Не удалось \"открыть\" файл", registry.Get("xml").Format(Sample));
-    }
-
-    [TestMethod]
-    public void Registry_Discover_НаходитВсеЧетыреФорматтераИзСборки()
-    {
-        var registry = FormatterRegistry.Discover(typeof(PlainFormatter).Assembly);
-
-        Assert.AreEqual("plain", registry.Get("plain").Name);
-        Assert.AreEqual("json", registry.Get("json").Name);
-        Assert.AreEqual("csv", registry.Get("csv").Name);
-        Assert.AreEqual("raw", registry.Get("raw").Name);
     }
 }

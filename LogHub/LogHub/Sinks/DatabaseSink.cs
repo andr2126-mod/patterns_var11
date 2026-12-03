@@ -1,3 +1,4 @@
+using LogHub.Composition;
 using LogHub.Domain;
 
 namespace LogHub.Sinks;
@@ -5,7 +6,9 @@ namespace LogHub.Sinks;
 /// <summary>
 /// Пишет запись в БД через IDatabaseConnection. Третьим параметром передаётся отформатированный текст,
 /// а не сообщение — так делал исходный модуль; сохранено намеренно.
+/// Соединение открывается при создании приёмника (приёмник создаёт контейнер, и только если он выбран в настройках).
 /// </summary>
+[ComponentName("database")]
 public sealed class DatabaseSink : ILogSink
 {
     private const string InsertSql = "INSERT INTO logs(date, severity, message) VALUES(@d, @s, @m)";
@@ -15,6 +18,7 @@ public sealed class DatabaseSink : ILogSink
     public DatabaseSink(IDatabaseConnection connection)
     {
         _connection = connection;
+        _connection.Open();
     }
 
     public void Write(LogRecord record, string text)

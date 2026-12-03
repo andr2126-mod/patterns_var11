@@ -1,10 +1,12 @@
 using System;
+using LogHub.Composition;
 using LogHub.Domain;
 using LogHub.Infrastructure;
 
 namespace LogHub.Sinks;
 
 /// <summary>Печатает текст в консоль; Error и Critical — красным, остальное — серым. Причина изменения — правила раскраски.</summary>
+[ComponentName("console")]
 public sealed class ConsoleSink : ILogSink
 {
     private readonly IConsoleOutput _console;

@@ -1,3 +1,4 @@
+using LogHub.Configuration;
 using LogHub.Domain;
 
 namespace LogHub.Filtering;
@@ -6,6 +7,11 @@ namespace LogHub.Filtering;
 public sealed class MinSeverityFilter : ILogFilter
 {
     private readonly int _minLevel;
+
+    public MinSeverityFilter(LogHubSettings settings)
+        : this(settings.MinSeverity)
+    {
+    }
 
     public MinSeverityFilter(string minSeverity)
     {

@@ -1,4 +1,5 @@
 using System.Globalization;
+using LogHub.Composition;
 using LogHub.Domain;
 
 namespace LogHub.Formatting;
@@ -8,10 +9,9 @@ namespace LogHub.Formatting;
 /// обратная косая черта и переводы строк не экранируются, поэтому для таких сообщений результат
 /// не будет корректным JSON. Сохранено намеренно: рефакторинг не меняет поведение.
 /// </summary>
+[ComponentName("json")]
 public sealed class JsonFormatter : ILogFormatter
 {
-    public string Name => "json";
-
     public string Format(LogRecord record)
     {
         var date = record.Date.ToString("O", CultureInfo.InvariantCulture);

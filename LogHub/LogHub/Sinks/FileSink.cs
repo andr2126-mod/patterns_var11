@@ -1,4 +1,5 @@
 using System.IO;
+using LogHub.Composition;
 using LogHub.Domain;
 
 namespace LogHub.Sinks;
@@ -7,6 +8,7 @@ namespace LogHub.Sinks;
 /// Пишет строку в TextWriter и сразу сбрасывает буфер (как исходный модуль).
 /// Принимает TextWriter, а не путь: тест передаёт StringWriter и не трогает диск.
 /// </summary>
+[ComponentName("file")]
 public sealed class FileSink : ILogSink
 {
     private readonly TextWriter _writer;
