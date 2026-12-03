@@ -1,0 +1,75 @@
+@startuml
+title ЛР 6 (часть A): Стратегия импорта и Шаблонный метод
+skinparam classAttributeIconSize 0
+
+class LogProcessor <<контекст Стратегии>> {
+  + LogProcessor(importer, filter, formatter, sink)
+  + Run() : PipelineStats
+}
+interface ILogImporter <<Стратегия>> {
+  + Import() : ImportResult
+}
+class ImportResult <<record>> {
+  + Records : IReadOnlyList<LogRecord>
+  + Rejected : int
+}
+abstract class LogImporterBase <<Шаблонный метод>> {
+  + Import() : ImportResult
+  # Open()
+  # {abstract} ReadRaw() : IEnumerable<string>
+  # {abstract} TryParse(raw, out record) : bool
+  # Validate(record) : bool  <<хук>>
+  # Close()
+  # Release()
+}
+abstract class FileLogImporterBase {
+  # Open()
+  # ReadRaw()
+  # Close()
+  # Release()
+}
+class TextFileLogImporter <<text>> {
+  # TryParse(raw, out record)
+}
+class PrometheusLogImporter <<prometheus>> {
+  # ReadRaw()
+  # TryParse(raw, out record)
+  # Validate(record)
+}
+class InMemoryLogImporter {
+  # ReadRaw()
+  # TryParse(raw, out record)
+}
+interface ITextFileOpener {
+  + Open(path) : TextReader
+}
+class DiskTextFileOpener
+interface ILogParser {
+  + TryParse(line, out record) : bool
+}
+class PipeDelimitedLogParser
+class PrometheusLineParser {
+  + TryParse(line, out record) : bool
+}
+
+LogProcessor o--> ILogImporter : подставляется в конструктор
+LogImporterBase .up.|> ILogImporter
+FileLogImporterBase -up-|> LogImporterBase
+InMemoryLogImporter -up-|> LogImporterBase
+TextFileLogImporter -up-|> FileLogImporterBase
+PrometheusLogImporter -up-|> FileLogImporterBase
+FileLogImporterBase o--> ITextFileOpener
+DiskTextFileOpener .up.|> ITextFileOpener
+TextFileLogImporter o--> ILogParser
+InMemoryLogImporter o--> ILogParser
+PipeDelimitedLogParser .up.|> ILogParser
+PrometheusLogImporter o--> PrometheusLineParser
+PrometheusLineParser .up.|> ILogParser
+ILogImporter ..> ImportResult
+
+note right of LogImporterBase
+  Import() невиртуальный: порядок шагов
+  Open -> ReadRaw -> TryParse -> Validate -> Close -> Release
+  зафиксирован. Validate — хук (по умолчанию true).
+end note
+@enduml

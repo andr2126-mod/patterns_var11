@@ -1,0 +1,54 @@
+@startuml
+title Конвейер LogHub (актуально после ЛР 6)
+skinparam classAttributeIconSize 0
+
+class Program <<композиционный корень>>
+class CompositionRoot <<static>>
+
+class LogProcessor {
+  + Run() : PipelineStats
+}
+class PipelineStats <<record>> {
+  + Written : int
+  + Skipped : int
+}
+interface ILogImporter {
+  + Import() : ImportResult
+}
+interface ILogFilter {
+  + Passes(record) : bool
+}
+class MinSeverityFilter
+class SeverityScale <<static>> {
+  + ToLevel(severity) : int
+}
+interface ILogFormatter {
+  + Format(record) : string
+}
+class PlainFormatter
+class JsonFormatter
+class CsvFormatter
+class RawMessageFormatter
+interface ILogSink <<IDisposable>> {
+  + Write(record, text)
+}
+
+Program ..> CompositionRoot
+CompositionRoot ..> LogProcessor : регистрирует
+LogProcessor o--> ILogImporter
+LogProcessor o--> ILogFilter
+LogProcessor o--> ILogFormatter
+LogProcessor o--> ILogSink
+LogProcessor ..> PipelineStats
+MinSeverityFilter .up.|> ILogFilter
+MinSeverityFilter ..> SeverityScale
+PlainFormatter .up.|> ILogFormatter
+JsonFormatter .up.|> ILogFormatter
+CsvFormatter .up.|> ILogFormatter
+RawMessageFormatter .up.|> ILogFormatter
+
+note bottom of ILogImporter
+  Реализации импортёров и шаблонный метод — на диаграмме
+  06-lr6-importers.puml. Приёмники — на 03b-after-sinks.puml.
+end note
+@enduml
